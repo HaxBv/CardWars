@@ -66,16 +66,13 @@ public class Portals : MonoBehaviour
         if (remainingShields <= 0)
             return -1;
 
-        // 3 shields = 80%
-        // 2 shields = 60%
-        // 1 shield  = 40%
+        // 3 escudos = 80%
+        // 2 escudos = 60%
+        // 1 escudo  = 40%
 
-        float percentage =
-            (remainingShields + 1) * 0.2f;
+        int percentage = (remainingShields + 1) * 20;
 
-        return Mathf.CeilToInt(
-            maxHealth * percentage
-        );
+        return (maxHealth * percentage + 99) / 100;
     }
 
     // =============================================

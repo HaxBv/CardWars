@@ -26,7 +26,7 @@ MonoBehaviour:
   - Passive: 3
     Category: 0
     Icon: {fileID: -2225706744866961870, guid: 1e61b61feb9e2294b8b8aa1699633370, type: 3}
-  - Passive: 5
+  - Passive: 4
     Category: 0
     Icon: {fileID: -6552891729135783003, guid: 1e61b61feb9e2294b8b8aa1699633370, type: 3}
   - Passive: 5

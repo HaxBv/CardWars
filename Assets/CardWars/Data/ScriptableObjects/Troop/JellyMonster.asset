@@ -23,11 +23,12 @@ MonoBehaviour:
   family: 0f00000001000000
   imgType: {fileID: 0}
   imgRarity: {fileID: 0}
-  imgCard: {fileID: 0}
+  imgCard: {fileID: -7107452508250867898, guid: 0396dc92f60823f439af058bc57f64b1, type: 3}
   abilities:
   - trigger: 3
     filter: 1
     condition: 0
+    conditionSelfInclusion: 0
     conditionLaneRadius: 0
     conditionFamily: 0
     statFilter: 0
@@ -38,6 +39,7 @@ MonoBehaviour:
       modify: 0
       duration: 0
       target: 5
+      targetSelfInclusion: 0
       scalingType: 0
       laneRadius: 0
       familyTarget: 0

@@ -28,6 +28,7 @@ MonoBehaviour:
   - trigger: 3
     filter: 0
     condition: 0
+    conditionSelfInclusion: 0
     conditionLaneRadius: 0
     conditionFamily: 0
     statFilter: 0
@@ -38,6 +39,7 @@ MonoBehaviour:
       modify: 1
       duration: 7
       target: 4
+      targetSelfInclusion: 2
       scalingType: 0
       laneRadius: 0
       familyTarget: 0
@@ -52,6 +54,7 @@ MonoBehaviour:
       modify: 1
       duration: 7
       target: 4
+      targetSelfInclusion: 2
       scalingType: 0
       laneRadius: 0
       familyTarget: 0

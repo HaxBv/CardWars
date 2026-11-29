@@ -39,6 +39,20 @@ public class CardInspectorClick : MonoBehaviour,
         if (cardDrag != null && cardDrag.WasDraggedThisPress)
             return;
 
+        // ==========================================
+        // TARGET SELECTION
+        // ==========================================
+
+        SelectionManager selection = SelectionManager.Instance;
+
+        if (selection != null && selection.IsSelecting)
+        {
+            if (troopInGame != null)
+                selection.TrySelectTroop(troopInGame);
+
+            return;
+        }
+
         if (CardInspector.Instance == null)
             return;
 

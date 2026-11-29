@@ -76,6 +76,10 @@ public class DeckHandManager : MonoBehaviour
         PhasesSystem.OnPhaseChanged += OnPhaseChanged;
         PhasesSystem.OnFaseCombateIniciada += HideHand;
         PhasesSystem.OnTimeOfDayStarted += ShowHand;
+
+        SelectionManager.OnSelectionStateChanged +=
+    HandleSelectionStateChanged;
+        BattleResolver.OnQueueBusyChanged += HandleQueueBusyChanged;
     }
 
     private void OnDisable()
@@ -85,9 +89,18 @@ public class DeckHandManager : MonoBehaviour
         PhasesSystem.OnPhaseChanged -= OnPhaseChanged;
         PhasesSystem.OnFaseCombateIniciada -= HideHand;
         PhasesSystem.OnTimeOfDayStarted -= ShowHand;
+        SelectionManager.OnSelectionStateChanged -=
+    HandleSelectionStateChanged;
+        BattleResolver.OnQueueBusyChanged -= HandleQueueBusyChanged;
     }
-
-
+    private void HandleSelectionStateChanged(bool isSelecting)
+    {
+        RefreshCardAvailability();
+    }
+    private void HandleQueueBusyChanged(bool isBusy)
+    {
+        RefreshCardAvailability();
+    }
     private void OnPhaseChanged(TurnPhase phase)
     {
         RefreshCardAvailability();
@@ -98,6 +111,21 @@ public class DeckHandManager : MonoBehaviour
         if (card == null ||
             PhasesSystem.Instance == null)
             return false;
+        if (PhasesSystem.Instance.IsTransitioning)
+            return false;
+        // Bloqueo durante la resolución de eventos.
+        if (BattleResolver.Instance != null &&
+            BattleResolver.Instance.IsQueueBusy)
+        {
+            return false;
+        }
+
+        // Bloqueo durante la selección de objetivos.
+        if (SelectionManager.Instance != null &&
+            SelectionManager.Instance.IsSelecting)
+        {
+            return false;
+        }
 
         CardType type = card.CardData.Type;
 

@@ -2,50 +2,69 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
-public class CombatManager : MonoBehaviour
+public class CombatManager : MonoBehaviour, ICombatAttackHandler
 {
     [Header("COMBAT")]
     [SerializeField] private float moveSpeed = 20f;
+    [SerializeField] private AnimationCurve movementCurve =
+    AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
     [SerializeField] private float maxAttackWait = 3f;
-
-    [Header("TEAMS")]
-    [SerializeField]
-    private bool player1UsesAllySide = true;
-
+    [SerializeField] private float delayCombatNormalEnd = 0.15f;
     [Header("ATTACK TIMING")]
     [SerializeField]
     private float firstSlotAttackDelay = 0.5f;
     [SerializeField]
     private float nextLaneDelay = 0.5f;
+    [SerializeField]
+    private float phaseDelay = 0.5f;
     private Coroutine combatRoutine;
+    private CombatMovement combatMovement;
 
-    private class AttackOrder
+    private AttackBuilder attackBuilder;
+    private CombatDamageResolver combatDamageResolver;
+    private AttackExecutor attackExecutor;
+    private CombatAbilityResolver combatAbilityResolver;
+
+
+    private void Awake()
     {
-        public GameObject Root;
-        public TroopInGame Attacker;
-        public TroopInGame Target;
-        public TroopDisplay Display;
+        combatMovement = new CombatMovement(
+            moveSpeed,
+            movementCurve
+        );
 
-        public int Slot;
-        public int TargetSlot;
-        public int Damage;
+        attackBuilder = new AttackBuilder();
 
-        public Vector3 HomePosition;
+        combatDamageResolver = new CombatDamageResolver();
 
-        public Transform PortalAttackPoint;
-        public Portals PortalTarget;
+        attackExecutor = new AttackExecutor(
+            combatMovement,
+            combatDamageResolver,
+            maxAttackWait
+        );
+
+        combatAbilityResolver = new CombatAbilityResolver(
+            maxAttackWait
+        );
     }
 
     private void OnEnable()
     {
         PhasesSystem.OnFaseCombateIniciada += StartCombat;
+        RegisterWithResolver();
     }
 
     private void OnDisable()
     {
         PhasesSystem.OnFaseCombateIniciada -= StartCombat;
+
+        BattleResolver resolver = GameManager.Instance?.Resolver;
+
+        if (resolver != null)
+            resolver.UnregisterAttackHandler(this);
     }
 
     private void StartCombat()
@@ -54,104 +73,16 @@ public class CombatManager : MonoBehaviour
             return;
 
         combatRoutine = StartCoroutine(ResolveCombat());
+        RegisterWithResolver();
+
     }
 
-    // =====================================================
-    // DISTANCE
-    // =====================================================
-
-    private Vector3 GetMeleeAttackPosition(AttackOrder attack)
+    private void RegisterWithResolver()
     {
-        Vector3 origin = attack.HomePosition;
+        BattleResolver resolver = GameManager.Instance?.Resolver;
 
-        float direction = attack.Attacker.IsAlly ? 1f : -1f;
-
-        float attackSpacing = attack.Attacker.CardData.AttackSpacing;
-
-        float targetX;
-
-        // =================================================
-        // ATTACK TROOP
-        // =================================================
-
-        if (attack.Target != null)
-        {
-            Transform targetRoot =
-                attack.Target.transform.parent;
-
-            targetX = targetRoot != null
-                ? targetRoot.position.x
-                : attack.Target.transform.position.x;
-        }
-
-        // =================================================
-        // ATTACK PORTAL
-        // =================================================
-
-        else if (attack.PortalAttackPoint != null)
-        {
-            targetX = attack.PortalAttackPoint.position.x;
-        }
-
-        else
-        {
-            Debug.LogWarning(
-                $"No se encontró punto de ataque al portal " +
-                $"para {attack.Attacker.CardData.CardName}"
-            );
-
-            return origin;
-        }
-
-        // =================================================
-        // CALCULATE POSITION
-        // =================================================
-
-        float desiredX =
-            targetX - direction * attackSpacing;
-
-        float travelDistance = Mathf.Max(
-            0f,
-            (desiredX - origin.x) * direction
-        );
-
-        return origin +
-               Vector3.right * direction * travelDistance;
-    }
-
-
-    // =====================================================
-    // TARGET
-    // =====================================================
-
-    private TroopInGame FindTarget(
-        LandLane lane,
-        bool attackerIsAlly,
-        out int targetSlot)
-    {
-        targetSlot = 0;
-
-        // SecondSlot es el slot adelantado.
-        for (int slot = 2; slot >= 1; slot--)
-        {
-            GameObject enemyRoot =
-                lane.GetTroop(!attackerIsAlly, slot);
-
-            if (enemyRoot == null)
-                continue;
-
-            TroopInGame enemy =
-                enemyRoot.GetComponentInChildren<TroopInGame>();
-
-            if (enemy == null || !enemy.IsAlive)
-                continue;
-
-            targetSlot = slot;
-            return enemy;
-        }
-
-        // Sin tropas enemigas: portal.
-        return null;
+        if (resolver != null)
+            resolver.RegisterAttackHandler(this);
     }
 
     // =====================================================
@@ -161,17 +92,18 @@ public class CombatManager : MonoBehaviour
 
     private IEnumerator ResolveCombat()
     {
-        LandLane[] lanes =
-            FindObjectsByType<LandLane>(
-                FindObjectsSortMode.None
-            );
+        BoardManager board = BoardManager.Instance;
 
-        Array.Sort(lanes, (a, b) =>
-            a.LaneID.CompareTo(b.LaneID));
+        if (board == null)
+        {
+            Debug.LogError("COMBAT - BoardManager not found.");
+            combatRoutine = null;
+            yield break;
+        }
 
-        bool allyFirst =
-            (PhasesSystem.Instance.CurrentPriority ==
-             PlayerTurn.Player1) == player1UsesAllySide;
+        LandLane[] lanes = board.GetOrderedLanes().ToArray();
+
+        bool allyFirst = GameManager.Instance.AllyHasPriority;
 
         for (int i = 0; i < lanes.Length; i++)
         {
@@ -182,132 +114,166 @@ public class CombatManager : MonoBehaviour
 
             Debug.Log($"COMBAT - Lane {lane.LaneID}");
 
-            // Esperar a que termine completamente el carril.
             yield return ResolveLane(lane, allyFirst);
 
             // Esperar antes de pasar al siguiente carril.
-            // No aplicar delay después del último carril.
-            bool hasNextLane = false;
-
-            for (int j = i + 1; j < lanes.Length; j++)
+            if (i < lanes.Length - 1 && nextLaneDelay > 0f)
             {
-                if (lanes[j] != null)
-                {
-                    hasNextLane = true;
-                    break;
-                }
-            }
-
-            if (hasNextLane && nextLaneDelay > 0f)
                 yield return new WaitForSeconds(nextLaneDelay);
+            }
         }
 
         combatRoutine = null;
 
         PhasesSystem.Instance.CompleteCombat();
     }
-
-
     private IEnumerator ResolveLane(
-        LandLane lane,
-        bool allyFirst)
-    {
+    LandLane lane,
+    bool allyFirst)
+    {   
+
+        // Si el carril está vacío, omitir todas sus fases.
+        if (IsLaneEmpty(lane))
+        {
+            Debug.Log($"COMBAT - Lane {lane.LaneID} empty, skipping phases.");
+            yield break;
+        }
+
         List<AttackOrder> attacks = new();
 
-        // Preparar ambos bandos antes del daño.
-        AddSideAttacks(lane, allyFirst, attacks);
-        AddSideAttacks(lane, !allyFirst, attacks);
+        attackBuilder.AddSideAttacks(lane, allyFirst, attacks);
+        attackBuilder.AddSideAttacks(lane, !allyFirst, attacks);
 
-        // Primero ataca el jugador con prioridad.
-        yield return ResolveSideAttacks(
-            attacks,
-            allyFirst
-        );
+        // ==============================
+        // EARLY
+        // ==============================
+        yield return ResolveEarlyPhase(attacks);
 
-        // Después el otro bando.
-        // Conserva sus ataques preparados,
-        // incluso si recibió daño letal.
-        yield return ResolveSideAttacks(
-            attacks,
-            !allyFirst
-        );
+        RemoveAllDefeatedTroops();
 
-        // Al terminar todos los ataques del carril,
-        // confirmar las muertes.
-        RemoveDefeatedTroops(lane);
+        if (GameManager.Instance?.Resolver != null)
+            yield return GameManager.Instance.Resolver.WaitUntilIdle();
+
+        if (phaseDelay > 0f)
+            yield return new WaitForSeconds(phaseDelay);
+
+        // ==============================
+        // NORMAL
+        // ==============================
+        BattleResolver resolver = GameManager.Instance?.Resolver;
+
+        // Frenzy queda pendiente hasta terminar Normal.
+        resolver?.BeginAttackWindow();
+
+        // Posponer las muertes durante Normal.
+        resolver?.SetNormalDeathHold(true);
+
+        // Ejecutar todos los ataques normales.
+        yield return ResolveNormalPhase(attacks, allyFirst);
+
+        // Los ataques ya terminaron y regresaron.
+        // Dar un pequeño margen visual.
+        yield return new WaitForSeconds(delayCombatNormalEnd);
+
+        // Ahora permitir las muertes.
+        resolver?.SetNormalDeathHold(false);
+
+        // Solicitar las muertes pendientes.
+        RemoveAllDefeatedTroops();
+
+        // Liberar los ataques Frenzy pendientes.
+        resolver?.EndAttackWindow();
+
+        // Esperar a que se resuelvan KO, muertes y Frenzy.
+        if (resolver != null)
+            yield return resolver.WaitUntilIdle();
+
+        if (phaseDelay > 0f)
+            yield return new WaitForSeconds(phaseDelay);
+
+        // ==============================
+        // LATE
+        // ==============================
+        yield return ResolveLatePhase(lane, allyFirst);
+
+        RemoveAllDefeatedTroops();
+
+        if (GameManager.Instance?.Resolver != null)
+            yield return GameManager.Instance.Resolver.WaitUntilIdle();
 
         Debug.Log($"COMBAT - Lane {lane.LaneID} finished");
     }
-
     // =====================================================
-    // PREPARE ATTACKS
+    // EARLY PHASE
     // =====================================================
 
-    private void AddSideAttacks(
-        LandLane lane,
-        bool isAlly,
-        List<AttackOrder> attacks)
+    private IEnumerator ResolveEarlyPhase(
+     List<AttackOrder> attacks)
     {
-        for (int slot = 2; slot >= 1; slot--)
+        Debug.Log("COMBAT - EARLY");
+
+        yield return combatAbilityResolver.ResolveOverstrike(
+            attacks
+        );
+
+        // FUTURO:
+        // - Dominios Early
+        // - Pasivas Early
+    }
+    // =====================================================
+    // NORMAL PHASE
+    // =====================================================
+
+    private IEnumerator ResolveNormalPhase(List<AttackOrder> attacks, bool allyFirst)
+    {
+        Debug.Log("COMBAT - NORMAL");
+
+        // Conceder oportunidades a ambos bandos.
+        foreach (AttackOrder attack in attacks)
         {
-            GameObject root = lane.GetTroop(isAlly, slot);
+            TroopInGame troop = attack.Attacker;
 
-            if (root == null)
-                continue;
+            if (troop != null && troop.CanAttack)
+                troop.GrantAttackOpportunity();
+        }
 
-            TroopInGame troop =
-                root.GetComponentInChildren<TroopInGame>();
+        // Primero el equipo con prioridad.
+        yield return ResolveSideAttacks(attacks, allyFirst);
 
-            TroopDisplay display =
-                root.GetComponentInChildren<TroopDisplay>();
+        // Después el equipo contrario.
+        yield return ResolveSideAttacks(attacks, !allyFirst);
 
-            if (troop == null ||
-                !troop.CanAttack ||
-                display == null ||
-                display.TroopAnimator == null)
-            {
-                continue;
-            }
-
-            int targetSlot;
-
-            TroopInGame target = FindTarget(
-                lane,
-                isAlly,
-                out targetSlot
-            );
-
-            Transform portalPoint = null;
-            Portals portalTarget = null;
-
-            if (target == null)
-            {
-                portalPoint = lane.GetPortalAttackPoint(isAlly);
-
-                if (portalPoint != null)
-                {
-                    portalTarget =
-                        portalPoint.GetComponentInParent<Portals>();
-                }
-            }
-            attacks.Add(new AttackOrder
-            {
-                Root = root,
-                Attacker = troop,
-                Target = target,
-                Display = display,
-
-                Slot = slot,
-                TargetSlot = targetSlot,
-                Damage = troop.CurrentAttack,
-
-                HomePosition = root.transform.position,
-
-                PortalAttackPoint = portalPoint,
-                PortalTarget = portalTarget
-            });
+        // Limpiar oportunidades restantes.
+        foreach (AttackOrder attack in attacks)
+        {
+            if (attack.Attacker != null)
+                attack.Attacker.RemoveAttackOpportunity();
         }
     }
+    // =====================================================
+    // LATE PHASE
+    // =====================================================
+    private IEnumerator ResolveLatePhase(
+       LandLane lane,
+       bool allyFirst)
+    {
+        Debug.Log($"COMBAT - LATE - Lane {lane.LaneID}");
+
+        yield return combatAbilityResolver.ResolveDoubleAttack(
+            lane,
+            allyFirst
+        );
+
+        yield return combatAbilityResolver.ResolveDoubleAttack(
+            lane,
+            !allyFirst
+        );
+
+        // FUTURO:
+        // - Dominios Late
+        // - Otras habilidades Late
+    }
+
 
     // =====================================================
     // SIDE ATTACK ORDER
@@ -333,9 +299,7 @@ public class CombatManager : MonoBehaviour
         // SecondSlot ataca primero.
         if (secondSlotAttack != null)
         {
-            secondRoutine = StartCoroutine(
-                ExecuteAttack(secondSlotAttack)
-            );
+            secondRoutine = StartCoroutine(ExecuteNormalOpportunity(secondSlotAttack));
         }
 
         // FirstSlot empieza 0.5 segundos después.
@@ -348,9 +312,7 @@ public class CombatManager : MonoBehaviour
                 );
             }
 
-            firstRoutine = StartCoroutine(
-                ExecuteAttack(firstSlotAttack)
-            );
+            firstRoutine = StartCoroutine(ExecuteNormalOpportunity(firstSlotAttack));
         }
 
         // Esperar los ataques y regresos de este bando.
@@ -360,228 +322,138 @@ public class CombatManager : MonoBehaviour
         if (firstRoutine != null)
             yield return firstRoutine;
     }
-
-    // =====================================================
-    // EXECUTE ATTACK
-    // =====================================================
-
-    private IEnumerator ExecuteAttack(AttackOrder attack)
+    private IEnumerator ExecuteNormalOpportunity(AttackOrder attack)
     {
-        GameObject root = attack.Root;
-        TroopInGame attacker = attack.Attacker;
-        TroopDisplay display = attack.Display;
-
-        if (root == null || attacker == null)
+        if (attack == null || attack.Attacker == null)
             yield break;
 
-        if (attacker.ConsumeStun())
-        {
-            Debug.Log(
-                $"{attacker.CardData.CardName} is stunned " +
-                "and skips its next attack."
-            );
+        TroopInGame troop = attack.Attacker;
 
-            yield break;
-        }
-
-        bool isMelee = attacker.CardData.IsMelee;
-
-        // -------------------------------------------------
-        // MELEE MOVEMENT
-        // -------------------------------------------------
-
-        if (isMelee)
-        {
-            Vector3 attackPosition =
-                GetMeleeAttackPosition(attack);
-
-            while (root != null &&
-                   Vector3.Distance(
-                       root.transform.position,
-                       attackPosition
-                   ) > 0.01f)
-            {
-                root.transform.position =
-                    Vector3.MoveTowards(
-                        root.transform.position,
-                        attackPosition,
-                        moveSpeed * Time.deltaTime
-                    );
-
-                yield return null;
-            }
-        }
-
-        // -------------------------------------------------
-        // ATTACK IMPACT CALLBACK
-        // -------------------------------------------------
-
-
-        Action onImpact = () =>
-        {
-            // =================================================
-            // DAMAGE TO TROOP
-            // =================================================
-
-            if (attack.Target != null)
-            {
-                attack.Target.TakeDamage(
-                    attack.Damage,
-                    attacker
-                );
-
-
-                if (attacker.HasPassive(AbilityPassive.Freeze))
-                {
-                    attack.Target.ApplyStun();
-
-                    Debug.Log(
-                        $"{attack.Target.CardData.CardName} " +
-                        "has been stunned."
-                    );
-                }
-
-
-                Debug.Log(
-                    $"{attacker.CardData.CardName} attacks " +
-                    $"{attack.Target.CardData.CardName} " +
-                    $"for {attack.Damage} damage. " +
-                    $"HP: {attack.Target.CurrentHealth}"
-                );
-            }
-
-            // =================================================
-            // DAMAGE TO PORTAL
-            // =================================================
-
-            else if (attack.PortalTarget != null)
-            {
-                attack.PortalTarget.TakeDamage(
-                    attack.Damage
-                );
-
-                Debug.Log(
-                    $"{attacker.CardData.CardName} attacks " +
-                    $"{attack.PortalTarget.gameObject.name} " +
-                    $"for {attack.Damage} damage. " +
-                    $"HP: {attack.PortalTarget.CurrentHealth}"
-                );
-            }
-
-            else
-            {
-                Debug.LogWarning(
-                    $"No se encontró un objetivo válido para " +
-                    $"{attacker.CardData.CardName}"
-                );
-            }
-        };
-
-
-        // Suscribir antes de iniciar la animación.
-        display.OnAttackImpact += onImpact;
-
-        display.PlayAttack();
-
-        // -------------------------------------------------
-        // WAIT FOR ATTACK END
-        // -------------------------------------------------
-
-        float elapsed = 0f;
-
-        while (!display.AttackFinished && elapsed < maxAttackWait)
-        {
-            elapsed += Time.deltaTime;
-            yield return null;
-        }
-
-        // Desuscribir para evitar impactos duplicados
-        // durante futuros ataques.
-        display.OnAttackImpact -= onImpact;
-
-        if (!display.ImpactTriggered)
-        {
-            Debug.LogWarning(
-                $"No se recibió AttackImpact de " +
-                $"{attacker.CardData.CardName}."
-            );
-        }
-
-        if (!display.AttackFinished)
-        {
-            Debug.LogWarning(
-                $"No se recibió AttackEnd de " +
-                $"{attacker.CardData.CardName}."
-            );
-        }
-
-        // -------------------------------------------------
-        // RETURN TO SLOT
-        // -------------------------------------------------
-
-        // Las ranged nunca se desplazan.
-        if (!isMelee || root == null)
+        // No puede ejecutar un ataque Normal sin oportunidad.
+        if (!troop.HasAttackOpportunity)
             yield break;
 
-        // La melee regresa apenas termina su Attack.
-        while (Vector3.Distance(
-                   root.transform.position,
-                   attack.HomePosition
-               ) > 0.01f)
-        {
-            root.transform.position =
-                Vector3.MoveTowards(
-                    root.transform.position,
-                    attack.HomePosition,
-                    moveSpeed * Time.deltaTime
-                );
+        yield return attackExecutor.ExecuteAttack(attack);
 
-            yield return null;
-        }
-
-        root.transform.position = attack.HomePosition;
+        // Se consume incluso si perdió el ataque por Stun.
+        troop.RemoveAttackOpportunity();
     }
+   
 
+  
+   
     // =====================================================
     // DEATH CHECK
     // =====================================================
-
-    private void RemoveDefeatedTroops(LandLane lane)
+    private void RemoveAllDefeatedTroops()
     {
-        List<TroopInGame> defeated = new();
+        BattleResolver resolver = GameManager.Instance?.Resolver;
 
-        // Buscar derrotados de ambos equipos.
-        for (int side = 0; side < 2; side++)
+        if (resolver == null)
+            return;
+
+        resolver.ScanBoard((troop, lane) =>
         {
-            bool isAlly = side == 0;
-
-            for (int slot = 1; slot <= 2; slot++)
+            if (troop != null &&
+                troop.CurrentHealth <= 0 &&
+                !troop.HasAttackOpportunity)
             {
-                GameObject root =
-                    lane.GetTroop(isAlly, slot);
+                resolver.RequestDeath(troop);
+            }
+        });
+    }
+  
 
-                if (root == null)
-                    continue;
+    // =====================================================
+    // EXTRA ATTACK
+    // =====================================================
 
-                TroopInGame troop =
-                    root.GetComponentInChildren<TroopInGame>();
 
-                if (troop != null &&
-                    troop.CurrentHealth <= 0)
-                {
-                    defeated.Add(troop);
-                }
+    private IEnumerator ExecuteExtraAttack(
+        TroopInGame attacker,
+        LandLane lane)
+    {
+        if (attacker == null ||
+            lane == null ||
+            !attacker.CanAttack)
+        {
+            yield break;
+        }
+
+        GameObject root = attacker.transform.parent != null
+            ? attacker.transform.parent.gameObject
+            : attacker.gameObject;
+
+        TroopDisplay display =
+            root.GetComponentInChildren<TroopDisplay>();
+
+        if (display == null ||
+            display.TroopAnimator == null)
+        {
+            yield break;
+        }
+
+        AttackOrder extraAttack = attackBuilder.BuildAttack(
+            attacker,
+            lane,
+            root,
+            display
+        );
+
+        if (extraAttack == null)
+            yield break;
+
+        // Conservar la validación original:
+        // un ataque extra requiere un objetivo válido.
+        if (extraAttack.Target == null &&
+            extraAttack.PortalTarget == null)
+        {
+            yield break;
+        }
+
+        yield return attackExecutor.ExecuteAttack(extraAttack, true);
+    }
+
+
+    // =====================================================
+    // CHECK EMPTY LANE
+    // =====================================================
+
+    private bool IsLaneEmpty(LandLane lane)
+    {
+        if (lane == null)
+            return true;
+
+        for (int slot = 1; slot <= 2; slot++)
+        {
+            if (lane.GetTroop(true, slot) != null ||
+                lane.GetTroop(false, slot) != null)
+            {
+                return false;
             }
         }
 
-        // Confirmar y retirar después de comprobar
-        // todo el carril.
-        foreach (TroopInGame troop in defeated)
-        {
-            if (troop != null && troop.ConfirmDeath())
+        return true;
+    }
+
+    public IEnumerator ExecuteQueuedAttack(TroopInGame troop)
+    {
+        if (troop == null || !troop.CanAttack)
+            yield break;
+
+        LandLane troopLane = null;
+
+        GameManager.Instance?.Resolver?.ScanBoard(
+            (foundTroop, lane) =>
             {
-                lane.RemoveDefeatedTroop(troop);
+                if (foundTroop == troop)
+                    troopLane = lane;
             }
-        }
+        );
+
+        if (troopLane == null)
+            yield break;
+
+        yield return ExecuteExtraAttack(troop, troopLane);
     }
 }

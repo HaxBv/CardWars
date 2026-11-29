@@ -98,10 +98,10 @@ public class TroopIconDatabase : ScriptableObject
         string name = passive.ToString();
 
         return name == "Overstrike"
-            || name == "Shield"
+            || name == "Shielded"
             || name == "ShieldArmored"
             || name == "ShieldArmor"
-            || name == "Armored"
-            || name == "Burn";
+            || name == "Armored";
+            
     }
 }

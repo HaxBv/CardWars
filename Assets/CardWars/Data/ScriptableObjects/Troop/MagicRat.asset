@@ -29,6 +29,7 @@ MonoBehaviour:
   - trigger: 3
     filter: 1
     condition: 0
+    conditionSelfInclusion: 0
     conditionLaneRadius: 0
     conditionFamily: 0
     statFilter: 0
@@ -39,13 +40,14 @@ MonoBehaviour:
       modify: 0
       duration: 5
       target: 8
+      targetSelfInclusion: 0
       scalingType: 0
       laneRadius: 1
       familyTarget: 0
       rarityTarget: 0
       laneDestination: 0
-      cardSelection: 0
-      value: 0
+      cardSelection: 1
+      value: 6
       quantity: 0
       abilityPasiveToGrant: 
       abilitiesToGrant: []

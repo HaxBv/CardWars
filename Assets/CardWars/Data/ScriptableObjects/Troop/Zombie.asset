@@ -23,7 +23,7 @@ MonoBehaviour:
   family: 0f000000
   imgType: {fileID: 0}
   imgRarity: {fileID: 0}
-  imgCard: {fileID: 0}
+  imgCard: {fileID: 4467048297575822826, guid: 6ea3586960f615344ba5aa5023d9c446, type: 3}
   abilities:
   - trigger: 8
     filter: 1

@@ -23,6 +23,7 @@ public class CardDrag : MonoBehaviour,
 
     public bool WasDraggedThisPress { get; private set; }
 
+
     public void SetDraggable(bool value)
     {
         canDrag = value;

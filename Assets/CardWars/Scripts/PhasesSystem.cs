@@ -1,5 +1,6 @@
 using Sirenix.OdinInspector;
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
@@ -65,6 +66,7 @@ public class PhasesSystem : MonoBehaviour
 
     public int CurrentRound => currentRound;
     private bool combatInProgress;
+    private bool isFinishingCombat;
 
     public bool IsCombatInProgress => combatInProgress;
     public TimeOfDay CurrentTimeOfDay => currentTimeOfDay;
@@ -82,6 +84,9 @@ public class PhasesSystem : MonoBehaviour
     [SerializeField] private Sprite albaMap;
     [SerializeField] private Sprite ocasoMap;
 
+    private bool isTransitioning;
+
+    public bool IsTransitioning => isTransitioning;
     private void Awake()
     {
         if (Instance == null)
@@ -107,25 +112,25 @@ public class PhasesSystem : MonoBehaviour
     {
         currentRound = 1;
 
-        // El jugador inicial se decide al azar.
-        firstRoundPriority = UnityEngine.Random.Range(0, 2) == 0
+        firstRoundPriority =
+            UnityEngine.Random.Range(0, 2) == 0
             ? PlayerTurn.Player1
             : PlayerTurn.Player2;
 
-        IniciarRonda();
+        StartCoroutine(IniciarRonda());
     }
 
     // ==========================================
     // ROUND
     // ==========================================
-
-    private void IniciarRonda()
+    private IEnumerator IniciarRonda()
     {
+        isTransitioning = true;
+
         Debug.Log($"========== ROUND {currentRound} ==========");
 
         currentTimeOfDay = TimeOfDay.Alba;
 
-        // La prioridad cambia cada ronda completa.
         bool rondaImpar = currentRound % 2 == 1;
 
         currentPriority = rondaImpar
@@ -136,28 +141,34 @@ public class PhasesSystem : MonoBehaviour
 
         OnRoundStarted?.Invoke();
 
-        IniciarMomentoDelDia(TimeOfDay.Alba);
+        yield return WaitForAbilities();
+
+        yield return IniciarMomentoDelDia(
+            TimeOfDay.Alba);
     }
-    private void FinalizarRonda()
+    private IEnumerator FinalizarRonda()
     {
         Debug.Log($"ROUND {currentRound} ENDED");
 
         OnRoundEnded?.Invoke();
 
+        yield return WaitForAbilities();
+
         currentRound++;
 
-        IniciarRonda();
+        yield return IniciarRonda();
     }
-
     // ==========================================
     // ALBA / OCASO
     // ==========================================
-    private void IniciarMomentoDelDia(TimeOfDay nuevoMomento)
+    private IEnumerator IniciarMomentoDelDia(
+     TimeOfDay nuevoMomento)
     {
+        isTransitioning = true;
+
         currentTimeOfDay = nuevoMomento;
         pasoTurnoActual = 1;
 
-        // Cambiar el sprite del mapa.
         ActualizarMapa();
 
         Debug.Log(
@@ -168,6 +179,8 @@ public class PhasesSystem : MonoBehaviour
 
         OnTimeOfDayStarted?.Invoke();
 
+        yield return WaitForAbilities();
+
         if (currentTimeOfDay == TimeOfDay.Alba)
         {
             OnAlbaStarted?.Invoke();
@@ -177,62 +190,73 @@ public class PhasesSystem : MonoBehaviour
             OnOcasoStarted?.Invoke();
         }
 
+        yield return WaitForAbilities();
+
+        isTransitioning = false;
+
         ActualizarEstadoTurno();
     }
-
-    private void FinalizarMomentoDelDia()
+    private IEnumerator FinalizarMomentoDelDia()
     {
+        isTransitioning = true;
+
         Debug.Log($"END {currentTimeOfDay}");
 
         OnTimeOfDayEnded?.Invoke();
+
+        yield return WaitForAbilities();
 
         if (currentTimeOfDay == TimeOfDay.Alba)
         {
             OnAlbaEnded?.Invoke();
 
-            IniciarMomentoDelDia(TimeOfDay.Ocaso);
+            yield return WaitForAbilities();
+
+            yield return IniciarMomentoDelDia(
+                TimeOfDay.Ocaso);
         }
         else
         {
             OnOcasoEnded?.Invoke();
 
-            // La ronda termina solamente
-            // después de Ocaso.
-            FinalizarRonda();
+            yield return WaitForAbilities();
+
+            yield return FinalizarRonda();
         }
     }
-
     // ==========================================
     // TURN ADVANCE
     // ==========================================
 
-   
     [Button]
     public void AvanzarTurno()
     {
-        // No permitir avanzar mientras se resuelve el combate.
-        if (combatInProgress)
-            return;
-
-        OnFinDeTurno?.Invoke();
-
-        if (pasoTurnoActual == 5)
+        if (combatInProgress ||
+            isFinishingCombat ||
+            isTransitioning ||
+            pasoTurnoActual == 5)
         {
-            Debug.Log("Combat phase ended.");
-
-            // Mantiene compatibilidad con RuntimeAbility.
-            OnFinDelCombate?.Invoke();
-
-            FinalizarMomentoDelDia();
-
             return;
         }
+
+        if (BattleResolver.Instance != null &&
+            BattleResolver.Instance.IsQueueBusy)
+        {
+            return;
+        }
+
+        if (SelectionManager.Instance != null &&
+            SelectionManager.Instance.IsSelecting)
+        {
+            return;
+        }
+
+        OnFinDeTurno?.Invoke();
 
         pasoTurnoActual++;
 
         ActualizarEstadoTurno();
     }
-
 
     // ==========================================
     // TURN STATE
@@ -295,14 +319,36 @@ public class PhasesSystem : MonoBehaviour
         if (!combatInProgress || pasoTurnoActual != 5)
             return;
 
+        if (isFinishingCombat)
+            return;
+
+        isFinishingCombat = true;
+
+        StartCoroutine(CompleteCombatRoutine());
+    }
+    private IEnumerator CompleteCombatRoutine()
+    {
+        BattleResolver resolver =
+            GameManager.Instance?.Resolver;
+
+        if (resolver != null)
+        {
+            yield return resolver.ResolveEndCombatEffects();
+        }
+
+        isTransitioning = true;
+
         combatInProgress = false;
 
         Debug.Log("Combat phase ended.");
 
-        // Conservamos el evento para futuros sistemas.
         OnFinDelCombate?.Invoke();
 
-        FinalizarMomentoDelDia();
+        yield return WaitForAbilities();
+
+        yield return FinalizarMomentoDelDia();
+
+        isFinishingCombat = false;
     }
     // ==========================================
     // PRIORITY
@@ -318,6 +364,15 @@ public class PhasesSystem : MonoBehaviour
     // ==========================================
     // TROOP REGISTRATION
     // ==========================================
+    private IEnumerator WaitForAbilities()
+    {
+        BattleResolver resolver =
+            GameManager.Instance?.Resolver;
 
-   
+        if (resolver != null)
+        {
+            yield return resolver.WaitUntilIdle();
+        }
+    }
+
 }

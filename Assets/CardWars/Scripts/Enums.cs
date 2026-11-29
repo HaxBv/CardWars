@@ -105,6 +105,13 @@ public enum CardFamily
     Ink,
     Fox,
 }
+
+public enum TroopDeathType
+{
+    Normal,
+    Destroy,
+    Execute
+}
 public enum TriggerType
 {
     None,
@@ -378,7 +385,8 @@ public enum StatType
     Shield,
     ShieldArmor,
     Burn,
-    Overstrike
+    Overstrike,
+    Weight,
 }
 public enum EffectDuration
 {
@@ -476,4 +484,32 @@ public enum LaneTerrain
     Land,
     Highground,
     Aquatic
+}
+public enum SelectionSide
+{
+    Ally,
+    Enemy,
+    Both
+}
+public enum SelectionMode
+{
+    None,
+    Troop,
+    Domain,
+    Lane,
+    Slot,
+    Spell,
+    Card,
+
+    Portal,
+    TroopAndPortal,
+    
+    All
+
+}
+public enum SelfInclusion
+{
+    None,
+    IncludeSelf,
+    ExcludeSelf
 }

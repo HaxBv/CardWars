@@ -13,7 +13,9 @@ public class AbilityData
 
 
     [SerializeField] private ConditionType condition;
+    [SerializeField] private SelfInclusion conditionSelfInclusion;
 
+ 
     [SerializeField] private int conditionLaneRadius;
     [SerializeField] private CardFamily conditionFamily;
     [SerializeField] private StatType statFilter;
@@ -29,6 +31,7 @@ public class AbilityData
 
 
     public ConditionType Condition => condition;
+    public SelfInclusion ConditionSelfInclusion => conditionSelfInclusion;
     public int ConditionLaneRadius => conditionLaneRadius;
     public CardFamily ConditionFamily => conditionFamily;
 
@@ -51,6 +54,7 @@ public class EffectData
     [SerializeField] private ModifyType modify;
     [SerializeField] private EffectDuration duration;
     [SerializeField] private TargetType target;
+    [SerializeField]private SelfInclusion targetSelfInclusion;
 
     [SerializeField] private ScalingType scalingType;
     [SerializeField] private int laneRadius;
@@ -69,6 +73,8 @@ public class EffectData
     public ModifyType Modify => modify;
     public EffectDuration Duration => duration;
     public TargetType Target => target;
+
+    public SelfInclusion TargetSelfInclusion => targetSelfInclusion;
 
     public ScalingType ScalingType => scalingType;
 

@@ -211,7 +211,74 @@ public class LandLane : MonoBehaviour
             SetSlotColor(secondSlot, SlotSelectedColor);
         }
     }
+    public Transform GetSlotTransform(bool isAlly, int slot)
+    {
+        if (slot != 1 && slot != 2)
+            return null;
 
+        if (isAlly)
+        {
+            return slot == 1
+                ? AllyFirstSlot
+                : AllySecondSlot;
+        }
+
+        return slot == 1
+            ? EnemyFirstSlot
+            : EnemySecondSlot;
+    }
+    public void ShowMovementSlots(TroopInGame troop)
+    {
+        HideSlotHighlights();
+
+        if (LaneRenderer != null)
+            LaneRenderer.color = Color.clear;
+
+        BoardManager board = BoardManager.Instance;
+
+        if (board == null || troop == null || !troop.IsAlive)
+            return;
+
+        for (int slot = 1; slot <= 2; slot++)
+        {
+            if (!board.CanMoveTroop(troop, this, slot))
+                continue;
+
+            Transform slotTransform =
+                GetSlotTransform(troop.IsAlly, slot);
+
+            SetSlotColor(slotTransform, SlotAvailableColor);
+        }
+    }
+    public int UpdateMovementSlotHighlight(
+    TroopInGame troop,
+    Vector2 worldPosition)
+    {
+        ShowMovementSlots(troop);
+
+        BoardManager board = BoardManager.Instance;
+
+        if (board == null || troop == null || !troop.IsAlive)
+            return -1;
+
+        for (int slot = 1; slot <= 2; slot++)
+        {
+            if (!board.CanMoveTroop(troop, this, slot))
+                continue;
+
+            Transform slotTransform =
+                GetSlotTransform(troop.IsAlly, slot);
+
+            if (!IsSlotSelected(slotTransform, worldPosition))
+                continue;
+
+            SetSlotColor(slotTransform, SlotSelectedColor);
+
+            return slot;
+        }
+
+        return -1;
+    }
     public bool DeployTroop(CardInstance card, Vector2 worldPosition)
     {
         // Validar que la carta sea una tropa.
@@ -308,9 +375,8 @@ public class LandLane : MonoBehaviour
         // actuales de TroopCardInstance.
         troop.Initialize(troopCard, isAlly);
 
-        // Suscribir el evento de muerte.
+        // Limpiar suscripciones antiguas del pool.
         troop.OnDeath -= HandleTroopDeath;
-        troop.OnDeath += HandleTroopDeath;
 
         // Registrar la tropa en BoardManager.
         BoardManager.Instance.RegisterTroop(
@@ -360,8 +426,8 @@ public class LandLane : MonoBehaviour
             $"Posición: {(spawnPoint == firstSlot ? "Frente" : "Atrás")}"
         );
 
+        GameManager.Instance?.Resolver?.RegisterTroop(troop);
         troop.NotifyDeploy();
-
         return true;
     }
 
@@ -383,6 +449,7 @@ public class LandLane : MonoBehaviour
         else if (enemySecondTroop == deadTroop)
             enemySecondTroop = null;
 
+        GameManager.Instance?.Resolver?.UnregisterTroop(troop);
         troop.OnDeath -= HandleTroopDeath;
 
         BoardManager.Instance?.UnregisterTroop(deadTroop);
@@ -439,7 +506,119 @@ public class LandLane : MonoBehaviour
 
         return slot == 1 ? enemyFirstTroop : enemySecondTroop;
     }
+    public bool AttachTroop(
+GameObject troopRoot,
+bool isAlly,
+int targetSlot)
+    {
+        if (troopRoot == null || TroopsContainer == null)
+            return false;
 
+        if (targetSlot != 1 && targetSlot != 2)
+            return false;
+
+        TroopInGame troop =
+            troopRoot.GetComponentInChildren<TroopInGame>();
+
+        if (troop == null || troop.IsAlly != isAlly)
+            return false;
+
+        GameObject firstTroop = GetTroop(isAlly, 1);
+        GameObject secondTroop = GetTroop(isAlly, 2);
+
+        if (firstTroop != null && secondTroop != null)
+            return false;
+
+        Transform firstSlot =
+            isAlly ? AllyFirstSlot : EnemyFirstSlot;
+
+        Transform secondSlot =
+            isAlly ? AllySecondSlot : EnemySecondSlot;
+
+        if (firstSlot == null || secondSlot == null)
+            return false;
+
+        // Obtener la tropa que ocupa el slot solicitado.
+        GameObject displacedTroop =
+            targetSlot == 1 ? firstTroop : secondTroop;
+
+        // Reubicar la tropa existente si es necesario.
+        if (displacedTroop != null)
+        {
+            if (targetSlot == 1)
+            {
+                secondTroop = displacedTroop;
+                displacedTroop.transform.position =
+                    secondSlot.position;
+            }
+            else
+            {
+                firstTroop = displacedTroop;
+                displacedTroop.transform.position =
+                    firstSlot.position;
+            }
+        }
+
+        // Asignar la tropa entrante.
+        if (targetSlot == 1)
+            firstTroop = troopRoot;
+        else
+            secondTroop = troopRoot;
+
+        // Actualizar las referencias del carril.
+        if (isAlly)
+        {
+            allyFirstTroop = firstTroop;
+            allySecondTroop = secondTroop;
+        }
+        else
+        {
+            enemyFirstTroop = firstTroop;
+            enemySecondTroop = secondTroop;
+        }
+
+        // Actualizar jerarquía y posición.
+        Transform targetTransform =
+            targetSlot == 1 ? firstSlot : secondSlot;
+
+        troopRoot.transform.SetParent(TroopsContainer, true);
+        troopRoot.transform.position = targetTransform.position;
+
+        // Vincular el evento de muerte al nuevo carril.
+        troop.OnDeath -= HandleTroopDeath;
+    
+
+        return true;
+    }
+
+    public bool DetachTroop(GameObject troopRoot)
+    {
+        if (troopRoot == null)
+            return false;
+
+        if (allyFirstTroop == troopRoot)
+            allyFirstTroop = null;
+
+        else if (allySecondTroop == troopRoot)
+            allySecondTroop = null;
+
+        else if (enemyFirstTroop == troopRoot)
+            enemyFirstTroop = null;
+
+        else if (enemySecondTroop == troopRoot)
+            enemySecondTroop = null;
+
+        else
+            return false;
+
+        TroopInGame troop =
+            troopRoot.GetComponentInChildren<TroopInGame>();
+
+        if (troop != null)
+            troop.OnDeath -= HandleTroopDeath;
+
+        return true;
+    }
     public Transform GetOccupiedSlot(GameObject troopRoot)
     {
         if (allyFirstTroop == troopRoot) return AllyFirstSlot;

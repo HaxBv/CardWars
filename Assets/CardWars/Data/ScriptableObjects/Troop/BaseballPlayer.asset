@@ -26,9 +26,10 @@ MonoBehaviour:
   imgRarity: {fileID: 0}
   imgCard: {fileID: 21300000, guid: b59b4a8861ad97b45872cc9c2363cf2b, type: 3}
   abilities:
-  - trigger: 3
+  - trigger: 10
     filter: 2
     condition: 0
+    conditionSelfInclusion: 0
     conditionLaneRadius: 0
     conditionFamily: 0
     statFilter: 0
@@ -39,6 +40,7 @@ MonoBehaviour:
       modify: 0
       duration: 0
       target: 3
+      targetSelfInclusion: 0
       scalingType: 0
       laneRadius: 0
       familyTarget: 0
