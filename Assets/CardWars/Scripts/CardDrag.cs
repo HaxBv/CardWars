@@ -50,7 +50,7 @@ public class CardDrag : MonoBehaviour,
 
     public void OnBeginDrag(PointerEventData eventData)
     {
-        if (!canDrag ||
+        if (DeckHandManager.BlocksLegacyInput || !canDrag ||
         cardDisplay == null ||
         cardDisplay.CardInstance == null)
             return;
@@ -106,7 +106,7 @@ public class CardDrag : MonoBehaviour,
 
     public void OnDrag(PointerEventData eventData)
     {
-        if (!canDrag)
+        if (DeckHandManager.BlocksLegacyInput || !canDrag)
             return;
 
         if (RectTransformUtility.ScreenPointToWorldPointInRectangle(
@@ -125,6 +125,11 @@ public class CardDrag : MonoBehaviour,
     {
         if (!dragStarted)
             return;
+        if (DeckHandManager.BlocksLegacyInput)
+        {
+            CancelDrag();
+            return;
+        }
         dragStarted = false;
 
         canvasGroup.blocksRaycasts = true;
@@ -243,7 +248,9 @@ public class CardDrag : MonoBehaviour,
             lane.HideHighlight();
     }
 
-    private void OnDisable()
+    private void OnDisable() => CancelDrag();
+
+    private void CancelDrag()
     {
         // No modificar la mano si esta carta no estaba siendo arrastrada.
         if (!dragStarted)

@@ -1,0 +1,4 @@
+{
+    "name": "CardWars.Authentication",
+    "references": ["Unity.Services.Authentication", "Unity.Services.Core", "Unity.Services.Core.Environments"]
+}

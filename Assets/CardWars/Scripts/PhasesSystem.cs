@@ -110,6 +110,8 @@ public class PhasesSystem : MonoBehaviour
 
     private void Start()
     {
+        if (DeckHandManager.BlocksLegacyInput)
+            return;
         currentRound = 1;
 
         firstRoundPriority =
@@ -231,7 +233,7 @@ public class PhasesSystem : MonoBehaviour
     [Button]
     public void AvanzarTurno()
     {
-        if (combatInProgress ||
+        if (DeckHandManager.BlocksLegacyInput || combatInProgress ||
             isFinishingCombat ||
             isTransitioning ||
             pasoTurnoActual == 5)

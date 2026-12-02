@@ -1,0 +1,5 @@
+{
+    "name": "CardWars.Match",
+    "rootNamespace": "CardWars.Match",
+    "noEngineReferences": true
+}

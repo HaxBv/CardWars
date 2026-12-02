@@ -3922,7 +3922,7 @@ MonoBehaviour:
   CardPrefab: {fileID: 9086578669897314811, guid: aba4748b49df1354d8769499294431dc, type: 3}
   CardsInHand: {fileID: 534338313}
   InitialCards: 4
-  MaxHandSize: 999
+  MaxHandSize: 10
   CardSpacing: 100
   deck: []
   HideDistance: 350

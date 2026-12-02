@@ -15,6 +15,7 @@ public class CardDisplay : MonoBehaviour
 
     // Instancia real de la carta durante la partida.
     public CardInstance CardInstance { get; private set; }
+    public string ProjectedInstanceId { get; private set; }
 
     [Header("CARD DATA")]
     public TextMeshProUGUI CardName;
@@ -48,6 +49,18 @@ public class CardDisplay : MonoBehaviour
 
     public void SetCard(CardInstance card)
     {
+        if (ProjectedInstanceId == null)
+            ApplyBinding(card);
+    }
+
+    internal void BindPrototypeCard(CardInstance card, string instanceId)
+    {
+        ProjectedInstanceId = instanceId;
+        ApplyBinding(card);
+    }
+
+    private void ApplyBinding(CardInstance card)
+    {
         CardInstance = card;
         cardDataSO = card?.CardData as TroopCardData;
 
@@ -56,6 +69,7 @@ public class CardDisplay : MonoBehaviour
 
     public void ClearCard()
     {
+        ProjectedInstanceId = null;
         CardInstance = null;
         cardDataSO = null;
     }
@@ -63,7 +77,7 @@ public class CardDisplay : MonoBehaviour
     [Button]
     public void MostrarTropaAleatoria()
     {
-        if (DataBase == null ||
+        if (ProjectedInstanceId != null || DataBase == null ||
             DataBase.TroopCardByID == null ||
             DataBase.TroopCardByID.Count == 0)
             return;

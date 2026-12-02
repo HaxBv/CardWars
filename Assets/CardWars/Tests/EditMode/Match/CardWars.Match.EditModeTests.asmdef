@@ -1,0 +1,6 @@
+{
+    "name": "CardWars.Match.EditModeTests",
+    "references": ["CardWars.Match"],
+    "includePlatforms": ["Editor"],
+    "optionalUnityReferences": ["TestAssemblies"]
+}

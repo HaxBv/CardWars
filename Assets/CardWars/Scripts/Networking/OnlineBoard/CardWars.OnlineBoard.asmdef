@@ -1,0 +1,4 @@
+{
+    "name": "CardWars.OnlineBoard",
+    "references": ["Unity.Netcode.Runtime", "Unity.Networking.Transport", "Unity.Collections"]
+}

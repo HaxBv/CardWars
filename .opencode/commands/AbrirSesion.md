@@ -1,59 +1,11 @@
-# /AbrirSesion
+# /AbrirSesion — recuperar contexto vigente
 
-**Función:** Recuperar el contexto de desarrollo antes de comenzar a trabajar.
+Read-only recovery. Do not modify files, run cloud writes, install packages, start Play Mode or implement anything.
 
-**Proceso:**
+1. Read AGENTS.md, Vault/06_ESTADO_Y_CONTINUIDAD.md, Vault/10_ACTIVE_CHECKPOINT.md (if present), and the relevant part of Vault/09_ROADMAP_PVP.md. Identify the active task, not just the last numbered task.
+2. Read that task's specification and latest result; consult only relevant GameDesign index/sections and Vault/07_REGLAS_VIGENTES.md or 08_REQUISITOS_ACADEMICOS.md when needed. Read the latest bitacora only if newer or necessary. Historical Vault 00–05 and Phase 00 audit are not live instructions.
+3. Reconcile the checkpoint with read-only Git status, diff summaries and relevant source/assets. Inspect only what matters. Report stale/missing checkpoints, untracked files and discrepancies; do not assume authorship. Check MCP/editor availability without changing state; mark unavailable checks as unknown. Do not assume cloud publication or tests from local files.
+4. Distinguish implementation, local tests, live/manual evidence, blockers and deferred work. Carry forward unresolved items from earlier tasks. If a task was interrupted, identify the last verified step and exact next operation; avoid repeating already completed work or uncertain external writes.
+5. Report in Spanish: active task and status; last checkpoint and verified results; unfinished steps and acceptance checks; blockers/deferred items; relevant design decisions; environment/MCP/Git status; exact recommended next action or prompt. If evidence is missing, say so. Keep context compact.
 
-1. **PASO 1 — Leer Vault:** Lee los archivos en orden:
-   - Vault/00_ESTADO_ACTUAL.md
-   - Vault/05_MEMORIA_PROYECTO.md
-   - Vault/03_TODO.md
-   - Vault/04_PROBLEMAS.md
-   - Vault/02_DECISIONES.md (cuando sea necesario)
-   - La última bitácora disponible (Vault/Bitacoras/YYYY-MM-DD.md)
-
-2. **PASO 2 — Determinar dónde quedamos:** Analiza la información y determina:
-   - Qué se estaba haciendo
-   - Qué fue lo último que se modificó
-   - Qué quedó incompleto
-   - Qué problemas siguen abiertos
-   - Qué tarea probablemente corresponde continuar
-
-3. **PASO 3 — Verificar contra el proyecto:** Inspeccionar SOLO los archivos del proyecto de Unity necesarios. Buscar scripts, prefabs, ScriptableObjects o escenas relacionados con el contexto recuperado. Si Vault contradice al proyecto, indicar la discrepancia y actualizar Vault.
-
-4. **PASO 4 — Presentar resumen:** Muestra un resumen formateado con:
-   - Última sesión (fecha y hora)
-   - En qué quedamos (resumen)
-   - Últimos cambios (lista breve)
-   - Problemas abiertos (lista)
-   - Tareas pendientes (lista)
-   - Discrepancias detectadas (si existen)
-   - Siguiente paso recomendado
-
-5. **PASO 5 — Mantener continuidad:** Usar el contexto recuperado en la conversación actual. No tratar cada mensaje como conversación independiente. Si el usuario dice "continúa con lo anterior", usar el contexto de la sesión actual.
-
-**Ejemplo de salida:**
-```
-## CARDWARS — SESIÓN
-
-**Última sesión:**
-Fecha y hora.
-
-**En qué quedamos:**
-Resumen.
-
-**Últimos cambios:**
-Lista breve.
-
-**Problemas abiertos:**
-Lista.
-
-**Tareas pendientes:**
-Lista.
-
-**Discrepancias detectadas:**
-Si existen.
-
-**Siguiente paso recomendado:**
-Explicar qué sería lógico hacer a continuación y por qué.
-```
+Stop and wait for explicit implementation instructions. Never automatically advance the roadmap.

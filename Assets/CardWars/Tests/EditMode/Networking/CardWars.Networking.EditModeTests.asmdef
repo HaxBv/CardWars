@@ -1,0 +1,6 @@
+{
+    "name": "CardWars.Networking.EditModeTests",
+    "references": ["CardWars.OnlineBoard"],
+    "includePlatforms": ["Editor"],
+    "optionalUnityReferences": ["TestAssemblies"]
+}

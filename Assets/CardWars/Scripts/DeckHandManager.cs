@@ -1,5 +1,6 @@
 
 using Sirenix.OdinInspector;
+using CardWars.Match;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -39,6 +40,13 @@ public class DeckHandManager : MonoBehaviour
     [Header("CARD PHASE RESTRICTIONS")]
     [SerializeField] private PhasesSystem phasesSystem;
 
+    [Header("OPTIONAL: READ-ONLY HAND PROTOTYPE")]
+    [SerializeField] private LocalHandPrototype handPrototype;
+    private bool prototypeMode;
+    public bool IsReadOnlyPrototype => prototypeMode;
+    public static bool BlocksLegacyInput => Instance != null && Instance.IsReadOnlyPrototype;
+    private readonly List<GameObject> projectedCards = new();
+
 
     [Header("CARD DRAG EFFECT")]
     [SerializeField, Range(0f, 300f)]
@@ -51,6 +59,7 @@ public class DeckHandManager : MonoBehaviour
 
     private void Awake()
     {
+        prototypeMode = handPrototype != null;
         if (Instance == null)
             Instance = this;
         else
@@ -58,10 +67,15 @@ public class DeckHandManager : MonoBehaviour
     }
     private void Start()
     {
+        originalHandPosition = CardsInHand.anchoredPosition;
+        if (IsReadOnlyPrototype)
+        {
+            handPrototype.Initialize(this);
+            return;
+        }
+
         if (phasesSystem == null)
             phasesSystem = FindFirstObjectByType<PhasesSystem>();
-
-        originalHandPosition = CardsInHand.anchoredPosition;
 
         CreateDeck();
 
@@ -72,6 +86,8 @@ public class DeckHandManager : MonoBehaviour
     }
     private void OnEnable()
     {
+        if (IsReadOnlyPrototype)
+            return;
         PhasesSystem.OnTimeOfDayEnded += DrawCard;
         PhasesSystem.OnPhaseChanged += OnPhaseChanged;
         PhasesSystem.OnFaseCombateIniciada += HideHand;
@@ -108,7 +124,7 @@ public class DeckHandManager : MonoBehaviour
 
     private bool CanDragCard(CardInstance card)
     {
-        if (card == null ||
+        if (IsReadOnlyPrototype || card == null ||
             PhasesSystem.Instance == null)
             return false;
         if (PhasesSystem.Instance.IsTransitioning)
@@ -189,6 +205,8 @@ public class DeckHandManager : MonoBehaviour
 
     public void SetCardDragState(CardDisplay selectedCard, bool isDragging)
     {
+        if (IsReadOnlyPrototype)
+            return;
         foreach (Transform child in CardsInHand)
         {
             if (!child.gameObject.activeSelf)
@@ -321,7 +339,7 @@ public class DeckHandManager : MonoBehaviour
 
     public void DrawCard()
     {
-        if (deck.Count == 0)
+        if (IsReadOnlyPrototype || deck.Count == 0)
             return;
 
         if (GetHandCount() >= MaxHandSize)
@@ -337,7 +355,7 @@ public class DeckHandManager : MonoBehaviour
     [Button]
     public void SpecificCard(TroopCardData card)
     {
-        if (deck.Count == 0)
+        if (IsReadOnlyPrototype || deck.Count == 0)
             return;
 
         if (GetHandCount() >= MaxHandSize)
@@ -355,7 +373,7 @@ public class DeckHandManager : MonoBehaviour
     // No aplica el límite de la mano.
     public void ReturnCardToPool(GameObject card)
     {
-        if (card == null)
+        if (IsReadOnlyPrototype || card == null)
             return;
 
         // Buscar el objeto principal de la carta en CardsInHand.
@@ -373,7 +391,12 @@ public class DeckHandManager : MonoBehaviour
             return;
         }
 
-        GameObject rootObject = cardRoot.gameObject;
+        RecycleCard(cardRoot.gameObject);
+        RefreshHand();
+    }
+
+    private void RecycleCard(GameObject rootObject)
+    {
         RectTransform rect = rootObject.GetComponent<RectTransform>();
 
         if (rect != null)
@@ -394,10 +417,27 @@ public class DeckHandManager : MonoBehaviour
         rootObject.transform.SetParent(CardPool, false);
 
         pooledCards.Push(rootObject);
-
-        RefreshHand();
     }
-    private void AddCardToHand(CardInstance card)
+
+    internal void RenderPrototypeHand(MatchHandView view)
+    {
+        if (!IsReadOnlyPrototype)
+            return;
+
+        foreach (var root in projectedCards)
+            RecycleCard(root);
+        projectedCards.Clear();
+
+        foreach (var card in view.Hand)
+        {
+            if (DataBase.CardsByID.TryGetValue(card.GlobalCardId, out var asset) && asset != null)
+                projectedCards.Add(AddCardToHand(CardInstanceFactory.Create(asset), card.InstanceId));
+        }
+        RefreshHand();
+        RefreshCardAvailability();
+    }
+
+    private GameObject AddCardToHand(CardInstance card, string projectedInstanceId = null)
     {
         GameObject newCard;
 
@@ -437,7 +477,10 @@ public class DeckHandManager : MonoBehaviour
 
         if (display != null)
         {
-            display.SetCard(card);
+            if (projectedInstanceId == null)
+                display.SetCard(card);
+            else
+                display.BindPrototypeCard(card, projectedInstanceId);
         }
 
         // Guardar los colores actuales de la nueva carta.
@@ -454,9 +497,12 @@ public class DeckHandManager : MonoBehaviour
 
         newCard.SetActive(true);
 
-        RefreshHand();
-
-        RefreshCardAvailability();
+        if (projectedInstanceId == null)
+        {
+            RefreshHand();
+            RefreshCardAvailability();
+        }
+        return newCard;
     }
 
 

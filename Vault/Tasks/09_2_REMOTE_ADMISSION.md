@@ -1,0 +1,32 @@
+# Task 09.2 — Authenticated remote board admission
+
+Status: PLANNED. Only Stage A is authorized by this specification. Stages B and C require explicit approval after review of the preceding result.
+
+## Context and prerequisites
+Read AGENTS.md, Vault/10_ACTIVE_CHECKPOINT.md, Vault/Tasks/09_GAMEPLAY_INTEGRATION.md and Vault/Tasks/09_1_ONLINE_BOARD_RESULT.md (remote feasibility section). Reconcile actual Git state without reverting existing work. Task 09.1 loopback is implemented and locally tested; remote feasibility is static only. Preserve SampleScene, existing authentication, Protected profiles, private sessions, public Quick Join and cleanup. Unity 6000.3.9f1, MPS 2.5.0, NGO 2.14.0, Cloud Code 2.10.4. Development environment only.
+
+## Objective
+Bind each provisional NGO connection to a verified authenticated MPS member and stable board seat before additive board loading. Retain the existing ISession, standard MPS handler and single NetworkManager. No external server unless a documented blocker requires a separately approved alternative. Player-host authority is not trusted for competitive rewards.
+
+## Stage A — Backend proof (AUTHORIZED)
+Implement a minimal Cloud Code C# module with IssueBoardProof and RedeemBoardProof. Verify actual SDK APIs and permissions rather than assuming availability.
+
+- Derive caller identity exclusively from authenticated execution context. Use contextual credentials server-to-Lobby to check membership, exact two-member roster, host, project/environment and session. Public lobby readability is not membership. Reject changed host/roster.
+- Issue a cryptographically random short-lived opaque proof. Store only its hash and binding metadata in server-only Private Game Data, using server-generated random record IDs. Bind session, attempt/epoch, protocol version, issuer, intended redeemer, roster, seat and transcript hash. Seat One = Lobby host, Seat Two = other member; neither determines gameplay priority.
+- Redeem only as the intended authenticated recipient. Recheck membership and bindings; atomically consume the existing record with its non-null writeLock before returning verified identity/seat. Never use unconditional overwrite or assume create-if-absent. A concurrent loser, expired proof, mismatched binding, dependency error or ambiguous outcome must not admit. Do not retry an ambiguous redemption as a fresh successful admission.
+- Define bounded issuance, expiry and safe cleanup of expired records, including concurrency, quotas and failure behavior. Do not claim a race-safe rate limit unless demonstrated. Never expose service credentials or log tokens, proofs or private keys. Proofs may be returned only to authorized callers and transferred later through the approved secure handshake.
+- Prepare focused tests for valid issue/redeem, nonmember (including public lobby), wrong recipient, expired/cross-session/cross-epoch proof, changed roster/host, replay and concurrent redemption, denied permissions, timeout and 429. Distinguish mocked/local tests from live UGS evidence.
+- Prepare exact Spanish instructions for development-only module deployment, access policies, dependencies and live testing. Confirm existing GetOrCreateProfile remains unaffected. Stop before cloud deployment or policy changes requiring user action/approval. Do not start Stage B until live backend gates pass and user approves.
+
+Stage A acceptance gates: module builds; authenticated private Lobby lookup works; public nonmember rejected; Private Game Data inaccessible directly to players; actual writeLock conflict allows at most one redemption; expiration and failure handling verified; quotas/latency and cleanup approach documented. If blocked, report evidence and smallest viable alternative; do not weaken security.
+
+## Stage B — Transport integration (NOT AUTHORIZED)
+After Stage A approval, integrate a common admission adapter into existing private/public MPS flows. Keep provisional connections isolated: only handshake traffic allowed, no gameplay RPC/spawn/scene access/Ready. Audit standard handler startup order; stop if isolation is impossible and propose a supported alternative. Verify DTLS in both flows. Exchange unique challenges and ephemeral public keys, bind both to a canonical transcript (session, attempt, version, roster, roles), verify proof of possession on the actual connection and reciprocal host authentication. Bind SenderClientId to backend-verified actor only after all checks. No self-declared identity, connection order, Relay code or mutable allocation ID as proof. No UGS tokens to peers. Handle replay, duplicate messages, bounded timeout, cancellation and late callbacks. Keep loopback fixture strictly local. Load OnlineBoardView additively only after mutual admission; use existing actor/epoch readiness barrier, one BoardReady per pair. Preserve canonical geometry and stable seat mapping; cleanup through existing MPS lifecycle.
+
+Stage B gates: focused local protocol tests, startup/handler isolation, same manager/session, reciprocal identity, invalid/replayed transcript rejection, cleanup and no legacy regression. Do not claim remote acceptance from mocks.
+
+## Stage C — Remote acceptance (NOT AUTHORIZED)
+Test private code and public Quick Join separately in development with distinct authenticated accounts, initially same PC if useful, then two networks. Verify same session/manager, stable seats, both perspectives, one BoardReady per pair, disconnect cleanup and rematch. Test third player, nonmember, duplicate identity, copied proof, concurrent redemption, wrong challenge/key, expiry, cross-session/epoch, roster/host change, verifier failure and cancellation. Record exact evidence and limitations; no production deployment. Verify corrected compact panel after Ready opportunistically; do not repeat unrelated successful tests. Task 08 outstanding acceptance remains tracked separately.
+
+## Deliverables and workflow
+Update Vault/10_ACTIVE_CHECKPOINT.md before and after each bounded increment. Produce Vault/Tasks/09_2_A_BACKEND_RESULT.md for Stage A with files changed, tests/results, live vs local status, blockers, exact dashboard instructions, remaining gates and next action in Spanish. Preserve previous reports. Use concise inspection and focused tests; avoid repeated builds/polling. No commits/pushes, unrelated changes, production resources, Task 10, or later stages without explicit approval. Stop at manual action or approval boundary. Record incomplete work honestly.

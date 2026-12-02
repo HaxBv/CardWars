@@ -1,0 +1,6 @@
+C:\Users\JEREMY\AppData\Local\Temp\BoardAdmission\module-compilation\BoardAdmission.dll
+C:\Users\JEREMY\AppData\Local\Temp\BoardAdmission\module-compilation\BoardAdmission.deps.json
+C:\Users\JEREMY\AppData\Local\Temp\BoardAdmission\module-compilation\BoardAdmission.pdb
+C:\Users\JEREMY\AppData\Local\Temp\BoardAdmission\module-compilation\Unity.Services.CloudCode.Core.dll
+C:\Users\JEREMY\AppData\Local\Temp\BoardAdmission\module-compilation\Microsoft.Extensions.DependencyInjection.Abstractions.dll
+C:\Users\JEREMY\AppData\Local\Temp\BoardAdmission\module-compilation\Newtonsoft.Json.dll

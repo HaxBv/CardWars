@@ -1,0 +1,13 @@
+C:\Users\JEREMY\OneDrive\Desktop\Jeremy\ProyectosPersonales\UnityGames\CardWars\CloudCode\BoardAdmission\bin\Release\net9.0\linux-x64\BoardAdmission.deps.json
+C:\Users\JEREMY\OneDrive\Desktop\Jeremy\ProyectosPersonales\UnityGames\CardWars\CloudCode\BoardAdmission\bin\Release\net9.0\linux-x64\BoardAdmission.dll
+C:\Users\JEREMY\OneDrive\Desktop\Jeremy\ProyectosPersonales\UnityGames\CardWars\CloudCode\BoardAdmission\bin\Release\net9.0\linux-x64\BoardAdmission.pdb
+C:\Users\JEREMY\OneDrive\Desktop\Jeremy\ProyectosPersonales\UnityGames\CardWars\CloudCode\BoardAdmission\obj\Release\net9.0\linux-x64\BoardAdmission.csproj.AssemblyReference.cache
+C:\Users\JEREMY\OneDrive\Desktop\Jeremy\ProyectosPersonales\UnityGames\CardWars\CloudCode\BoardAdmission\obj\Release\net9.0\linux-x64\BoardAdmission.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\JEREMY\OneDrive\Desktop\Jeremy\ProyectosPersonales\UnityGames\CardWars\CloudCode\BoardAdmission\obj\Release\net9.0\linux-x64\BoardAdmission.AssemblyInfoInputs.cache
+C:\Users\JEREMY\OneDrive\Desktop\Jeremy\ProyectosPersonales\UnityGames\CardWars\CloudCode\BoardAdmission\obj\Release\net9.0\linux-x64\BoardAdmission.AssemblyInfo.cs
+C:\Users\JEREMY\OneDrive\Desktop\Jeremy\ProyectosPersonales\UnityGames\CardWars\CloudCode\BoardAdmission\obj\Release\net9.0\linux-x64\BoardAdmission.csproj.CoreCompileInputs.cache
+C:\Users\JEREMY\OneDrive\Desktop\Jeremy\ProyectosPersonales\UnityGames\CardWars\CloudCode\BoardAdmission\obj\Release\net9.0\linux-x64\BoardAdmission.sourcelink.json
+C:\Users\JEREMY\OneDrive\Desktop\Jeremy\ProyectosPersonales\UnityGames\CardWars\CloudCode\BoardAdmission\obj\Release\net9.0\linux-x64\BoardAdmission.dll
+C:\Users\JEREMY\OneDrive\Desktop\Jeremy\ProyectosPersonales\UnityGames\CardWars\CloudCode\BoardAdmission\obj\Release\net9.0\linux-x64\refint\BoardAdmission.dll
+C:\Users\JEREMY\OneDrive\Desktop\Jeremy\ProyectosPersonales\UnityGames\CardWars\CloudCode\BoardAdmission\obj\Release\net9.0\linux-x64\BoardAdmission.pdb
+C:\Users\JEREMY\OneDrive\Desktop\Jeremy\ProyectosPersonales\UnityGames\CardWars\CloudCode\BoardAdmission\obj\Release\net9.0\linux-x64\ref\BoardAdmission.dll

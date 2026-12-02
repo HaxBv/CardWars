@@ -35,6 +35,8 @@ BoardManager.Instance es la fuente de consulta global para todas las tropas. Se 
 
 ## 2026-09-18 — Sistema de daño: escudo → armadura → vida
 
+**Estado:** Registro histórico. Su aplicación a Break queda superada por la decisión del 2026-11-29: Break ignora Armor y ShieldArmor y aplica el excedente de Shield directamente a Health.
+
 **Decisión:**
 Implementar la mitigación de daño en el orden: primero escudo, luego armadura común, luego vida directa.
 
@@ -65,3 +67,15 @@ Centraliza la lógica de ejecución, evita code duplication y permite agregar/qu
 
 **Consecuencia:**
 Se creó `AbilityEffectExecutor` con diccionario estático `_executors`. Cada executor recibe (AbilityData, Tropa, BoardManager). Falta implementar todos los triggers/efectos posibles.
+
+## 2026-11-29 — Victoria por portal, Break y preservación de pasivas
+
+**Estado:** Aprobado como diseño. La referencia normativa es [07_REGLAS_VIGENTES.md](07_REGLAS_VIGENTES.md).
+
+- **Victoria:** la primera destrucción del portal rival en el orden determinista, regido por la prioridad y no por la animación, fija una victoria inmediata sin empate. Se cancela todo gameplay pendiente y no se inicia otro carril, fase, período ni ronda. **Supera** el cierre al final de la ventana y el posible empate por doble destrucción del plan inicial.
+- **Break:** un ataque válido elimina todo Shield restante e ignora Armor y ShieldArmor. El daño a Health es `max(0, damage - shieldBeforeImpact)`; romper Shield sin pérdida de Health no dispara OnDamaged. **Supera** la interpretación histórica que bloqueaba el excedente de Break.
+- **Pasivas:** preservar todas las pasivas existentes y sus interacciones, con documentación y validación individual antes de migrar combate. Ninguna propuesta histórica de simplificación o rediseño se puede usar como regla vigente sin aprobación explícita.
+
+## 2026-11-29 — PvP síncrono como dirección principal
+
+**Aprobado:** dos humanos conectados, combate automático, matchmaking público, salas privadas con código y pruebas locales. Queda superado el enfoque de defensor offline como dirección del producto; Task 01 y Phase 00 se preservan como historia. Lab 09 asíncrono sigue como brecha académica separada. Véase [09_ROADMAP_PVP.md](09_ROADMAP_PVP.md).

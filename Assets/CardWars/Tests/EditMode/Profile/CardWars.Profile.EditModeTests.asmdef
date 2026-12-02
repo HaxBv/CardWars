@@ -1,0 +1,6 @@
+{
+    "name": "CardWars.Profile.EditModeTests",
+    "references": ["CardWars.Profile"],
+    "includePlatforms": ["Editor"],
+    "optionalUnityReferences": ["TestAssemblies"]
+}

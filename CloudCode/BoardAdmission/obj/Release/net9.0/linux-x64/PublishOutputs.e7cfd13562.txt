@@ -1,0 +1,6 @@
+C:\Users\JEREMY\AppData\Local\Temp\opencode\BoardAdmissionPublish-4ee77b17ea7d47f8a051051dd983e790\BoardAdmission.dll
+C:\Users\JEREMY\AppData\Local\Temp\opencode\BoardAdmissionPublish-4ee77b17ea7d47f8a051051dd983e790\BoardAdmission.deps.json
+C:\Users\JEREMY\AppData\Local\Temp\opencode\BoardAdmissionPublish-4ee77b17ea7d47f8a051051dd983e790\BoardAdmission.pdb
+C:\Users\JEREMY\AppData\Local\Temp\opencode\BoardAdmissionPublish-4ee77b17ea7d47f8a051051dd983e790\Unity.Services.CloudCode.Core.dll
+C:\Users\JEREMY\AppData\Local\Temp\opencode\BoardAdmissionPublish-4ee77b17ea7d47f8a051051dd983e790\Microsoft.Extensions.DependencyInjection.Abstractions.dll
+C:\Users\JEREMY\AppData\Local\Temp\opencode\BoardAdmissionPublish-4ee77b17ea7d47f8a051051dd983e790\Newtonsoft.Json.dll

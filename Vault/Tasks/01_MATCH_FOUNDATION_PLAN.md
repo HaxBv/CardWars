@@ -1,0 +1,15 @@
+# Task 01 — Design the minimum match foundation (read-only source)
+
+Goal: prepare a concrete, low-risk implementation sequence for an asynchronous Card Wars match while preserving existing gameplay. This is a planning task, not a coding task. Read AGENTS.md, Vault/06_ESTADO_Y_CONTINUIDAD.md, Vault/07_REGLAS_VIGENTES.md and the relevant parts of the Phase 00 audit. Do not repeat the full audit.
+
+Inspect only the necessary live source: DeckHandManager.cs, CardDrag.cs, LandLane.cs, PhasesSystem.cs, GameManager.cs, Portals.cs and, only where necessary, BoardManager.cs, CardInstance.cs, CardInstanceFactory.cs, SelectionManager.cs and BattleResolver.cs. For authoritative combat seams, use the existing audit and inspect targeted AttackExecutor/CombatDamageResolver methods only if a specific question requires it. Use Unity MCP read-only only when scene references cannot be resolved from source/audit.
+
+Deliver a practical plan with:
+1. Current actor/side/priority/hand flow and exact entry points to change. Propose two independent player states with owned card instances, private hands/decks and explicit actor mapping. Distinguish model from hand UI. Propose a shared deploy/pass/choice command boundary for human and bot; no fake mouse input.
+2. Match lifecycle and terminal result using the existing Portals.OnPortalDestroyed signal. Identify where to halt further actions safely, what to do during overlapping attacks and pending reactions, and which outcomes require designer decisions. Do not choose tie or timeout policy silently.
+3. Minimal automated defender: legal troop placements and pass, target/slot choices; how to extend to playable spells/domains later. Identify missing resource/deck rules, but do not invent values or skip limitations silently.
+4. Server authority migration: compare a shared pure C# core and incremental command-based deterministic simulation. Identify the smallest parity fixture set (terrain, Team, normal retaliation, shield gates, priority, seeded RNG, statuses, deferred OnDamaged). Explain how visual playback can preserve existing animations without driving authoritative damage. A local bot is a milestone, not proof of authoritative online combat.
+5. Exact proposed files/methods, ordered small implementation steps, acceptance tests, expected Unity wiring, risks and dependency on UGS. Separate changes required for Lab 09 from optional or deferred card abilities. Identify work that can proceed independently, such as Authentication and Cloud Save setup, without claiming Lab 09 complete.
+6. A short decision table for the owner, only material unresolved design choices. Provide recommended options with tradeoffs; do not commit them as approved. Explicitly flag any conflict between current source and Vault rules.
+
+Write only `Vault/Tasks/01_MATCH_FOUNDATION_PLAN_RESULT.md`. No source edits, package installs, scene modifications, cloud resources, commits or pushes. Preserve existing user changes. Report findings in Spanish, including exact files and limitations. Stop after the plan; wait for approval before implementation.

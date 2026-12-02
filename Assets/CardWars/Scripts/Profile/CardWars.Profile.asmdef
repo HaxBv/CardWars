@@ -1,0 +1,4 @@
+{
+    "name": "CardWars.Profile",
+    "references": ["CardWars.Authentication", "Unity.Services.CloudCode"]
+}

@@ -1,0 +1,6 @@
+{
+    "name": "CardWars.Authentication.EditModeTests",
+    "references": ["CardWars.Authentication"],
+    "includePlatforms": ["Editor"],
+    "optionalUnityReferences": ["TestAssemblies"]
+}

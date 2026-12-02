@@ -1,101 +1,11 @@
-# /CerrarSesion
+# /CerrarSesion — guardar contexto
 
-**Función:** Guardar el estado completo de la sesión actual.
+Documentation-only checkpoint. Do not start or continue implementation, run cloud writes, change Unity assets, install packages, reset Git, commit or push.
 
-**Proceso:**
+1. Inspect read-only Git status and relevant diff summaries. Preserve user edits; mark uncertain authorship as unknown. Identify active task and its actual state, including partially finished work and operations that may have been interrupted.
+2. Update Vault/10_ACTIVE_CHECKPOINT.md with a complete current recovery record following AGENTS.md. Preserve unresolved work from earlier tasks, exact remaining acceptance checks, test evidence and the next executable step. If the file is missing, create it; if stale, reconcile it first. Record timestamps with timezone offset.
+3. Update Vault/06_ESTADO_Y_CONTINUIDAD.md with a concise milestone summary, active task, next action, blockers, deferred backlog and links to task results/checkpoint. Update roadmap status only if explicitly authorized; do not mark incomplete tasks completed. Update or create the active task result when needed to record actual partial progress, preserving prior evidence.
+4. Append a dated, timestamped entry to Vault/Bitacoras/YYYY-MM-DD.md; preserve earlier entries. Record session changes, decisions, evidence, unresolved risks and next action. Update Vault/07_REGLAS_VIGENTES.md only for explicit approved design decisions and Vault/08_REQUISITOS_ACADEMICOS.md only for real new requirements/evidence. Reference GDD rather than duplicating it; report conflicting design instead of silently changing it.
+5. Re-read saved checkpoint and continuity note to verify consistency. Never save credentials, tokens, full player IDs or session codes. Do not overwrite historical Vault 00–05 or the Phase 00 audit.
 
-1. **PASO 1 — Analizar la sesión:** Revisar la conversación actual y determinar:
-   - Qué pedí
-   -Qué hiciste
-   -Qué hice yo
-   -Qué cambios se realizaron
-   -Qué archivos fueron modificados
-   -Qué decisiones tomamos
-   -Qué problemas encontramos
-   -Qué problemas solucionamos
-   -Qué problemas siguen abiertos
-   -Qué quedó pendiente
-   -Qué ideas aparecieron
-   -Qué experimentos fallaron
-   -Qué debería hacerse después
-
-2. **PASO 2 — Verificar archivos modificados:** Cuando sea posible, verificar realmente los cambios realizados en el proyecto usando git si está disponible, o la información de la sesión y la inspección de archivos. Distinguir entre cambios realizados por OpenCode y cambios realizados manualmente por el usuario.
-
-3. **PASO 3 — Crear/actualizar bitácora:** Crear:
-   - Vault/Bitacoras/YYYY-MM-DD.md
-   - Si ya existe una bitácora de ese día, actualizarla en lugar de crear otra innecesariamente
-   - Registrar la hora de cierre
-
-4. **PASO 4 — Actualizar memoria:** Actualizar cuando corresponda:
-   - 00_ESTADO_ACTUAL.md
-   - 03_TODO.md
-   - 04_PROBLEMAS.md
-   - 02_DECISIONES.md
-   - 01_ARQUITECTURA.md
-   - 05_MEMORIA_PROYECTO.md
-   - NO modificar estos archivos si no existe información nueva relevante
-   - Evitar duplicar información innecesariamente
-
-5. **PASO 5 — No perder información:** Si durante la sesión ocurrió algo importante, debe quedar registrado aunque parezca pequeño. Especialmente:
-   - Bugs
-   - Soluciones
-   - Decisiones
-   - Cambios arquitectónicos
-   - Sistemas nuevos
-   - Cambios de diseño
-   - Enfoques descartados
-   - Errores que no debemos repetir
-
-6. **PASO 6 — Resumen final:** Mostrar:
-```
-## SESIÓN CERRADA
-
-**Fecha:**
-**Hora:**
-
-### Trabajo realizado
-...
-
-### Archivos modificados
-...
-
-### Decisiones tomadas
-...
-
-### Problemas resueltos
-...
-
-### Problemas pendientes
-...
-
-### Próximo objetivo
-...
-
-### Archivos de Vault actualizados
-...
-```
-```
-
-## Cómo utilizarlos
-
-### Flujo de trabajo típico:
-
-**Al iniciar una nueva sesión de trabajo:**
-
-1. Ejecutar `/AbrirSesion`
-2. Revisar el resumen presentado
-3. Continuar con el trabajo, usando el contexto recuperado
-4. Cuando terminen de trabajar, ejecutar `/CerrarSesion`
-
-**Ejemplo:**
-```
-Usuario: /AbrirSesion
-AI: [muestra el resumen de la sesión anterior y el estado actual]
-
-Usuario: "Voy a implementar el ejecutador de Passive + GainArmor"
-AI: [usa el contexto de Vault para recordar el diseño actual y no duplicar trabajo]
-
-Usuario: "Terminé por hoy"
-AI: /CerrarSesion
-AI: [muestra el resumen de la sesión cerrada y guarda la bitácora]
-```
+Report in Spanish: files saved; task state; exact tests passed/failed/not run; what remains and why; next action/prompt for a new session. Clearly say if saving failed. Do not claim a checkpoint was written if it was not.
